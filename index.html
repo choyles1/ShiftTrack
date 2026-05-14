@@ -44,7 +44,11 @@
         </div>
         <div id="shiftSummary" class="setup-summary" hidden></div>
         <div id="shiftSetup" class="setup-body">
-          <div class="time-grid">
+          <div class="segmented-control" aria-label="Shift time entry method">
+            <button id="pickerModeBtn" class="segment-active" type="button">Picker</button>
+            <button id="manualModeBtn" type="button">Manual</button>
+          </div>
+          <div id="pickerTimeFields" class="time-grid">
             <label>
               Shift start
               <input id="shiftStart" type="datetime-local">
@@ -52,6 +56,24 @@
             <label>
               Shift end
               <input id="shiftEnd" type="datetime-local">
+            </label>
+          </div>
+          <div id="manualTimeFields" class="manual-time-grid" hidden>
+            <label>
+              Start date
+              <input id="manualStartDate" type="date">
+            </label>
+            <label>
+              Start time
+              <input id="manualStartTime" type="text" inputmode="text" placeholder="7:00 AM">
+            </label>
+            <label>
+              End date
+              <input id="manualEndDate" type="date">
+            </label>
+            <label>
+              End time
+              <input id="manualEndTime" type="text" inputmode="text" placeholder="7:30 PM">
             </label>
           </div>
           <button id="saveShiftBtn" class="primary-action setup-save" type="button">Save Shift Times</button>

@@ -26,6 +26,14 @@ const els = {
   alertStatus: document.querySelector("#alertStatus"),
   shiftStart: document.querySelector("#shiftStart"),
   shiftEnd: document.querySelector("#shiftEnd"),
+  pickerModeBtn: document.querySelector("#pickerModeBtn"),
+  manualModeBtn: document.querySelector("#manualModeBtn"),
+  pickerTimeFields: document.querySelector("#pickerTimeFields"),
+  manualTimeFields: document.querySelector("#manualTimeFields"),
+  manualStartDate: document.querySelector("#manualStartDate"),
+  manualStartTime: document.querySelector("#manualStartTime"),
+  manualEndDate: document.querySelector("#manualEndDate"),
+  manualEndTime: document.querySelector("#manualEndTime"),
   shiftStatus: document.querySelector("#shiftStatus"),
   editShiftBtn: document.querySelector("#editShiftBtn"),
   clearShiftBtn: document.querySelector("#clearShiftBtn"),
@@ -75,6 +83,7 @@ function init() {
 
   els.shiftStart.value = state.shiftStart;
   els.shiftEnd.value = state.shiftEnd;
+  syncManualShiftFields();
   els.entryTime.value = toInputDateTime(new Date());
   bindEvents();
   renderAlertStatus();
@@ -85,11 +94,21 @@ function init() {
 
 function bindEvents() {
   els.enableAlertsBtn.addEventListener("click", requestAlertPermission);
+  els.pickerModeBtn.addEventListener("click", () => setShiftEntryMode("picker"));
+  els.manualModeBtn.addEventListener("click", () => {
+    syncManualShiftFields();
+    setShiftEntryMode("manual");
+  });
   els.shiftStart.addEventListener("change", () => updateShiftTime("shiftStart", els.shiftStart.value));
   els.shiftEnd.addEventListener("change", () => updateShiftTime("shiftEnd", els.shiftEnd.value));
   els.saveShiftBtn.addEventListener("click", () => {
-    state.shiftStart = els.shiftStart.value;
-    state.shiftEnd = els.shiftEnd.value;
+    const values = getShiftTimeValues();
+    if (!values) return;
+    state.shiftStart = values.shiftStart;
+    state.shiftEnd = values.shiftEnd;
+    els.shiftStart.value = state.shiftStart;
+    els.shiftEnd.value = state.shiftEnd;
+    syncManualShiftFields();
     if (!state.shiftStart || !state.shiftEnd) return;
     state.setup.shiftCollapsed = true;
     state.deletion = { nextCheckAt: "", snoozeMinutes: 9, warningStartedAt: "" };
@@ -106,6 +125,7 @@ function bindEvents() {
     state.deletion = { nextCheckAt: "", snoozeMinutes: 9, warningStartedAt: "" };
     els.shiftStart.value = "";
     els.shiftEnd.value = "";
+    syncManualShiftFields();
     persistAndRender();
   });
 
@@ -209,7 +229,82 @@ function bindEvents() {
 function updateShiftTime(key, value) {
   state[key] = value;
   state.deletion = { nextCheckAt: "", snoozeMinutes: 9, warningStartedAt: "" };
+  syncManualShiftFields();
   persistAndRender();
+}
+
+function setShiftEntryMode(mode) {
+  const manual = mode === "manual";
+  els.pickerTimeFields.hidden = manual;
+  els.manualTimeFields.hidden = !manual;
+  els.pickerModeBtn.classList.toggle("segment-active", !manual);
+  els.manualModeBtn.classList.toggle("segment-active", manual);
+}
+
+function getShiftTimeValues() {
+  if (!els.manualTimeFields.hidden) {
+    const shiftStart = composeManualDateTime(els.manualStartDate.value, els.manualStartTime.value);
+    const shiftEnd = composeManualDateTime(els.manualEndDate.value, els.manualEndTime.value);
+    if (!shiftStart || !shiftEnd) {
+      window.alert("Enter valid shift dates and times. Examples: 7:00 AM, 7 PM, or 19:30.");
+      return null;
+    }
+    return { shiftStart, shiftEnd };
+  }
+
+  return {
+    shiftStart: els.shiftStart.value,
+    shiftEnd: els.shiftEnd.value
+  };
+}
+
+function syncManualShiftFields() {
+  fillManualDateTime(state.shiftStart || els.shiftStart.value, els.manualStartDate, els.manualStartTime);
+  fillManualDateTime(state.shiftEnd || els.shiftEnd.value, els.manualEndDate, els.manualEndTime);
+}
+
+function fillManualDateTime(value, dateInput, timeInput) {
+  if (!value) {
+    dateInput.value = "";
+    timeInput.value = "";
+    return;
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return;
+  dateInput.value = toDateInput(date);
+  timeInput.value = new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit"
+  }).format(date);
+}
+
+function composeManualDateTime(dateValue, timeValue) {
+  const parsedTime = parseManualTime(timeValue);
+  if (!dateValue || !parsedTime) return "";
+
+  return `${dateValue}T${String(parsedTime.hours).padStart(2, "0")}:${String(parsedTime.minutes).padStart(2, "0")}`;
+}
+
+function parseManualTime(value) {
+  const cleaned = value.trim().toLowerCase().replace(/\s+/g, "");
+  const match = cleaned.match(/^(\d{1,2})(?::?(\d{2}))?(am|pm)?$/);
+  if (!match) return null;
+
+  let hours = Number.parseInt(match[1], 10);
+  const minutes = match[2] ? Number.parseInt(match[2], 10) : 0;
+  const meridiem = match[3];
+  if (minutes > 59) return null;
+
+  if (meridiem) {
+    if (hours < 1 || hours > 12) return null;
+    if (meridiem === "am" && hours === 12) hours = 0;
+    if (meridiem === "pm" && hours !== 12) hours += 12;
+  } else if (hours > 23) {
+    return null;
+  }
+
+  return { hours, minutes };
 }
 
 function clearEntryForm() {
@@ -518,6 +613,12 @@ function toInputDateTime(date) {
   const offset = date.getTimezoneOffset();
   const local = new Date(date.getTime() - offset * 60000);
   return local.toISOString().slice(0, 16);
+}
+
+function toDateInput(date) {
+  const offset = date.getTimezoneOffset();
+  const local = new Date(date.getTime() - offset * 60000);
+  return local.toISOString().slice(0, 10);
 }
 
 function formatDateTime(value) {
