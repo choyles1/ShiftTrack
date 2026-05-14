@@ -28,6 +28,7 @@ const els = {
   shiftEnd: document.querySelector("#shiftEnd"),
   shiftStatus: document.querySelector("#shiftStatus"),
   editShiftBtn: document.querySelector("#editShiftBtn"),
+  clearShiftBtn: document.querySelector("#clearShiftBtn"),
   saveShiftBtn: document.querySelector("#saveShiftBtn"),
   shiftSetup: document.querySelector("#shiftSetup"),
   shiftSummary: document.querySelector("#shiftSummary"),
@@ -37,6 +38,7 @@ const els = {
   roomInputs: document.querySelector("#roomInputs"),
   saveRoomsBtn: document.querySelector("#saveRoomsBtn"),
   editRoomsBtn: document.querySelector("#editRoomsBtn"),
+  clearRoomsBtn: document.querySelector("#clearRoomsBtn"),
   roomsSetup: document.querySelector("#roomsSetup"),
   roomsSummary: document.querySelector("#roomsSummary"),
   roomList: document.querySelector("#roomList"),
@@ -97,6 +99,15 @@ function bindEvents() {
     state.setup.shiftCollapsed = false;
     persistAndRender();
   });
+  els.clearShiftBtn.addEventListener("click", () => {
+    state.shiftStart = "";
+    state.shiftEnd = "";
+    state.setup.shiftCollapsed = false;
+    state.deletion = { nextCheckAt: "", snoozeMinutes: 9, warningStartedAt: "" };
+    els.shiftStart.value = "";
+    els.shiftEnd.value = "";
+    persistAndRender();
+  });
 
   els.roomCountForm.addEventListener("submit", event => {
     event.preventDefault();
@@ -129,6 +140,14 @@ function bindEvents() {
 
   els.editRoomsBtn.addEventListener("click", () => {
     state.setup.roomsCollapsed = false;
+    persistAndRender();
+  });
+  els.clearRoomsBtn.addEventListener("click", () => {
+    state.roomCount = 0;
+    state.rooms = [];
+    state.entries = [];
+    state.setup.roomsCollapsed = false;
+    els.roomCountInput.value = "";
     persistAndRender();
   });
 
@@ -235,6 +254,7 @@ function renderShiftSetup() {
   const collapsed = hasShiftTimes && state.setup.shiftCollapsed;
 
   els.editShiftBtn.hidden = !collapsed;
+  els.clearShiftBtn.hidden = !hasShiftTimes;
   els.shiftSummary.hidden = !collapsed;
   els.shiftSetup.hidden = collapsed;
 
@@ -251,6 +271,7 @@ function renderRoomSetup() {
   const collapsed = hasRooms && state.setup.roomsCollapsed;
 
   els.editRoomsBtn.hidden = !collapsed;
+  els.clearRoomsBtn.hidden = !hasRooms;
   els.roomsSummary.hidden = !collapsed;
   els.roomsSetup.hidden = collapsed;
   els.roomCountInput.value = state.roomCount || state.rooms.length || "";
