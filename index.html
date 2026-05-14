@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f7f8f4">
+    <title>Shift Tracker</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">On-device shift tracker</p>
+          <h1>Shift Tracker</h1>
+        </div>
+        <button id="printReportBtn" class="icon-button" type="button" aria-label="Print or save PDF report" title="Print or save PDF">
+          <span aria-hidden="true">PDF</span>
+        </button>
+      </header>
+
+      <section class="privacy-banner" aria-label="Privacy notice">
+        <strong>Local only.</strong>
+        Patient room entries, vitals, and notes stay in this browser on this device until erased.
+      </section>
+
+      <section class="shift-panel" aria-labelledby="shiftTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Shift window</p>
+            <h2 id="shiftTitle">Start and end times</h2>
+          </div>
+          <p id="shiftStatus" class="status-chip">Not set</p>
+        </div>
+        <div class="time-grid">
+          <label>
+            Shift start
+            <input id="shiftStart" type="datetime-local">
+          </label>
+          <label>
+            Shift end
+            <input id="shiftEnd" type="datetime-local">
+          </label>
+        </div>
+      </section>
+
+      <section class="entry-panel" aria-labelledby="roomsTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Patient list</p>
+            <h2 id="roomsTitle">Rooms</h2>
+          </div>
+        </div>
+        <form id="roomForm" class="inline-form">
+          <label class="sr-only" for="roomInput">Room number</label>
+          <input id="roomInput" autocomplete="off" inputmode="text" placeholder="Room number">
+          <button type="submit">Add Room</button>
+        </form>
+        <div id="roomList" class="room-list" aria-live="polite"></div>
+      </section>
+
+      <section class="entry-panel" aria-labelledby="entryTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Vitals and notes</p>
+            <h2 id="entryTitle">New entry</h2>
+          </div>
+        </div>
+        <form id="entryForm" class="entry-form">
+          <label>
+            Room
+            <select id="entryRoom" required>
+              <option value="">Add a room first</option>
+            </select>
+          </label>
+          <div class="vitals-grid">
+            <label>
+              Time
+              <input id="entryTime" type="datetime-local" required>
+            </label>
+            <label>
+              BP
+              <input id="bp" autocomplete="off" placeholder="120/80">
+            </label>
+            <label>
+              HR
+              <input id="hr" inputmode="numeric" placeholder="72">
+            </label>
+            <label>
+              RR
+              <input id="rr" inputmode="numeric" placeholder="16">
+            </label>
+            <label>
+              SpO2
+              <input id="spo2" inputmode="numeric" placeholder="98%">
+            </label>
+            <label>
+              Temp
+              <input id="temp" inputmode="decimal" placeholder="98.6 F">
+            </label>
+            <label>
+              Pain
+              <input id="pain" inputmode="numeric" placeholder="0-10">
+            </label>
+          </div>
+          <label>
+            Clinical note
+            <textarea id="note" rows="4" placeholder="Assessment, interventions, response, handoff items"></textarea>
+          </label>
+          <button type="submit" class="primary-action">Save Entry</button>
+        </form>
+      </section>
+
+      <section class="log-panel" aria-labelledby="logTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Shift log</p>
+            <h2 id="logTitle">Entries</h2>
+          </div>
+          <button id="eraseBtn" class="danger-action" type="button">Erase Shift</button>
+        </div>
+        <div id="emptyState" class="empty-state">Add rooms and shift entries to build the report.</div>
+        <div id="entriesByRoom" class="entries-by-room"></div>
+      </section>
+    </main>
+
+    <dialog id="eraseDialog" class="confirm-dialog">
+      <form method="dialog">
+        <h2>Erase all shift data?</h2>
+        <p>This removes the shift times, room list, vitals, and notes from this device.</p>
+        <div class="dialog-actions">
+          <button value="cancel" type="submit">Cancel</button>
+          <button id="confirmEraseBtn" value="erase" class="danger-action" type="submit">Erase Data</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="autoEraseDialog" class="confirm-dialog urgent">
+      <form method="dialog">
+        <h2>Shift data deletion warning</h2>
+        <p id="autoEraseMessage">This shift has ended. Data will be erased automatically.</p>
+        <div class="countdown" id="autoEraseCountdown">60</div>
+        <div class="dialog-actions">
+          <button id="snoozeBtn" value="snooze" type="submit">Snooze 9 min</button>
+          <button id="eraseNowBtn" value="erase" class="danger-action" type="submit">Erase Now</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
