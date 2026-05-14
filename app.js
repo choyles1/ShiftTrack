@@ -4,8 +4,13 @@ const WARNING_SECONDS = 60;
 const emptyState = {
   shiftStart: "",
   shiftEnd: "",
+  roomCount: 0,
   rooms: [],
   entries: [],
+  setup: {
+    shiftCollapsed: false,
+    roomsCollapsed: false
+  },
   deletion: {
     nextCheckAt: "",
     snoozeMinutes: 9,
@@ -20,8 +25,18 @@ const els = {
   shiftStart: document.querySelector("#shiftStart"),
   shiftEnd: document.querySelector("#shiftEnd"),
   shiftStatus: document.querySelector("#shiftStatus"),
+  editShiftBtn: document.querySelector("#editShiftBtn"),
+  saveShiftBtn: document.querySelector("#saveShiftBtn"),
+  shiftSetup: document.querySelector("#shiftSetup"),
+  shiftSummary: document.querySelector("#shiftSummary"),
+  roomCountForm: document.querySelector("#roomCountForm"),
+  roomCountInput: document.querySelector("#roomCountInput"),
   roomForm: document.querySelector("#roomForm"),
-  roomInput: document.querySelector("#roomInput"),
+  roomInputs: document.querySelector("#roomInputs"),
+  saveRoomsBtn: document.querySelector("#saveRoomsBtn"),
+  editRoomsBtn: document.querySelector("#editRoomsBtn"),
+  roomsSetup: document.querySelector("#roomsSetup"),
+  roomsSummary: document.querySelector("#roomsSummary"),
   roomList: document.querySelector("#roomList"),
   entryForm: document.querySelector("#entryForm"),
   entryRoom: document.querySelector("#entryRoom"),
@@ -66,14 +81,50 @@ function init() {
 function bindEvents() {
   els.shiftStart.addEventListener("change", () => updateShiftTime("shiftStart", els.shiftStart.value));
   els.shiftEnd.addEventListener("change", () => updateShiftTime("shiftEnd", els.shiftEnd.value));
+  els.saveShiftBtn.addEventListener("click", () => {
+    state.shiftStart = els.shiftStart.value;
+    state.shiftEnd = els.shiftEnd.value;
+    if (!state.shiftStart || !state.shiftEnd) return;
+    state.setup.shiftCollapsed = true;
+    state.deletion = { nextCheckAt: "", snoozeMinutes: 9, warningStartedAt: "" };
+    persistAndRender();
+  });
+  els.editShiftBtn.addEventListener("click", () => {
+    state.setup.shiftCollapsed = false;
+    persistAndRender();
+  });
+
+  els.roomCountForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const count = Number.parseInt(els.roomCountInput.value, 10);
+    if (!Number.isInteger(count) || count < 1) return;
+    state.roomCount = Math.min(count, 40);
+    state.setup.roomsCollapsed = false;
+    persistAndRender();
+  });
 
   els.roomForm.addEventListener("submit", event => {
     event.preventDefault();
-    const room = els.roomInput.value.trim();
-    if (!room || state.rooms.includes(room)) return;
-    state.rooms.push(room);
-    state.rooms.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-    els.roomInput.value = "";
+    const inputs = [...els.roomInputs.querySelectorAll("input")];
+    const rooms = inputs.map(input => input.value.trim());
+    const firstBlank = inputs.find(input => !input.value.trim());
+    if (firstBlank) {
+      firstBlank.focus();
+      return;
+    }
+
+    const uniqueRooms = [...new Set(rooms)];
+    if (uniqueRooms.length !== rooms.length) return;
+
+    state.rooms = rooms;
+    state.roomCount = rooms.length;
+    state.entries = state.entries.filter(entry => state.rooms.includes(entry.room));
+    state.setup.roomsCollapsed = true;
+    persistAndRender();
+  });
+
+  els.editRoomsBtn.addEventListener("click", () => {
+    state.setup.roomsCollapsed = false;
     persistAndRender();
   });
 
@@ -114,6 +165,7 @@ function bindEvents() {
     if (!button) return;
     const room = button.dataset.deleteRoom;
     state.rooms = state.rooms.filter(existing => existing !== room);
+    state.roomCount = state.rooms.length;
     state.entries = state.entries.filter(entry => entry.room !== room);
     persistAndRender();
   });
@@ -150,6 +202,8 @@ function clearEntryForm() {
 
 function render() {
   renderShiftStatus();
+  renderShiftSetup();
+  renderRoomSetup();
   renderRooms();
   renderRoomOptions();
   renderEntries();
@@ -172,12 +226,67 @@ function renderShiftStatus() {
   els.shiftStatus.textContent = label;
 }
 
+function renderShiftSetup() {
+  const hasShiftTimes = Boolean(state.shiftStart && state.shiftEnd);
+  const collapsed = hasShiftTimes && state.setup.shiftCollapsed;
+
+  els.editShiftBtn.hidden = !collapsed;
+  els.shiftSummary.hidden = !collapsed;
+  els.shiftSetup.hidden = collapsed;
+
+  if (!collapsed) return;
+
+  els.shiftSummary.innerHTML = `
+    <div class="summary-title">Saved shift window</div>
+    <div class="summary-value">${formatDateTime(state.shiftStart)} to ${formatDateTime(state.shiftEnd)}</div>
+  `;
+}
+
+function renderRoomSetup() {
+  const hasRooms = state.rooms.length > 0;
+  const collapsed = hasRooms && state.setup.roomsCollapsed;
+
+  els.editRoomsBtn.hidden = !collapsed;
+  els.roomsSummary.hidden = !collapsed;
+  els.roomsSetup.hidden = collapsed;
+  els.roomCountInput.value = state.roomCount || state.rooms.length || "";
+  els.saveRoomsBtn.hidden = !state.roomCount;
+  els.roomList.hidden = collapsed || !hasRooms;
+
+  if (collapsed) {
+    els.roomsSummary.innerHTML = `
+      <div class="summary-title">${state.rooms.length} patient room${state.rooms.length === 1 ? "" : "s"}</div>
+      <div class="summary-value">${state.rooms.map(room => `Room ${escapeHtml(room)}`).join(", ")}</div>
+    `;
+  }
+
+  renderRoomInputs();
+}
+
+function renderRoomInputs() {
+  els.roomInputs.innerHTML = "";
+  if (!state.roomCount) return;
+
+  for (let index = 0; index < state.roomCount; index += 1) {
+    const label = document.createElement("label");
+    label.textContent = `Room ${index + 1}`;
+    const input = document.createElement("input");
+    input.autocomplete = "off";
+    input.inputMode = "text";
+    input.required = true;
+    input.placeholder = "Room number";
+    input.value = state.rooms[index] || "";
+    label.appendChild(input);
+    els.roomInputs.appendChild(label);
+  }
+}
+
 function renderRooms() {
   els.roomList.innerHTML = "";
   state.rooms.forEach(room => {
     const pill = document.createElement("div");
     pill.className = "room-pill";
-    pill.innerHTML = `<span>Room ${escapeHtml(room)}</span><button type="button" data-delete-room="${escapeAttr(room)}" aria-label="Remove room ${escapeAttr(room)}">×</button>`;
+    pill.innerHTML = `<span>Room ${escapeHtml(room)}</span><button type="button" data-delete-room="${escapeAttr(room)}" aria-label="Remove room ${escapeAttr(room)}">x</button>`;
     els.roomList.appendChild(pill);
   });
 }
@@ -298,6 +407,7 @@ function eraseAllData() {
   state = structuredClone(emptyState);
   els.shiftStart.value = "";
   els.shiftEnd.value = "";
+  els.roomCountInput.value = "";
   els.entryTime.value = toInputDateTime(new Date());
   render();
 }
@@ -318,7 +428,14 @@ function saveState() {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return { ...structuredClone(emptyState), ...saved, deletion: { ...emptyState.deletion, ...saved?.deletion } };
+    const loaded = {
+      ...structuredClone(emptyState),
+      ...saved,
+      setup: { ...emptyState.setup, ...saved?.setup },
+      deletion: { ...emptyState.deletion, ...saved?.deletion }
+    };
+    if (!loaded.roomCount && loaded.rooms?.length) loaded.roomCount = loaded.rooms.length;
+    return loaded;
   } catch {
     return structuredClone(emptyState);
   }

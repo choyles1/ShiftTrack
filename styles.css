@@ -160,6 +160,12 @@ h2 {
   margin-bottom: 14px;
 }
 
+.heading-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .status-chip {
   flex: 0 0 auto;
   border-radius: 999px;
@@ -176,9 +182,50 @@ h2 {
   gap: 12px;
 }
 
+.setup-body {
+  display: grid;
+  gap: 12px;
+}
+
+.setup-body[hidden],
+.setup-summary[hidden] {
+  display: none;
+}
+
+.setup-save {
+  margin-top: 2px;
+}
+
+.setup-summary {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfa;
+  color: var(--ink);
+  line-height: 1.45;
+  padding: 12px;
+}
+
+.summary-title {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.summary-value {
+  margin-top: 4px;
+  font-weight: 800;
+}
+
 .inline-form {
   display: grid;
   grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.room-inputs {
+  display: grid;
   gap: 10px;
 }
 
@@ -218,6 +265,13 @@ h2 {
 
 .primary-action {
   background: var(--accent);
+}
+
+.secondary-action {
+  min-height: 36px;
+  background: #e9eee9;
+  color: var(--ink);
+  padding-inline: 12px;
 }
 
 .danger-action {

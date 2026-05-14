@@ -30,17 +30,24 @@
             <p class="eyebrow">Shift window</p>
             <h2 id="shiftTitle">Start and end times</h2>
           </div>
-          <p id="shiftStatus" class="status-chip">Not set</p>
+          <div class="heading-actions">
+            <p id="shiftStatus" class="status-chip">Not set</p>
+            <button id="editShiftBtn" class="secondary-action" type="button" hidden>Edit</button>
+          </div>
         </div>
-        <div class="time-grid">
-          <label>
-            Shift start
-            <input id="shiftStart" type="datetime-local">
-          </label>
-          <label>
-            Shift end
-            <input id="shiftEnd" type="datetime-local">
-          </label>
+        <div id="shiftSummary" class="setup-summary" hidden></div>
+        <div id="shiftSetup" class="setup-body">
+          <div class="time-grid">
+            <label>
+              Shift start
+              <input id="shiftStart" type="datetime-local">
+            </label>
+            <label>
+              Shift end
+              <input id="shiftEnd" type="datetime-local">
+            </label>
+          </div>
+          <button id="saveShiftBtn" class="primary-action setup-save" type="button">Save Shift Times</button>
         </div>
       </section>
 
@@ -50,12 +57,22 @@
             <p class="eyebrow">Patient list</p>
             <h2 id="roomsTitle">Rooms</h2>
           </div>
+          <button id="editRoomsBtn" class="secondary-action" type="button" hidden>Edit</button>
         </div>
-        <form id="roomForm" class="inline-form">
-          <label class="sr-only" for="roomInput">Room number</label>
-          <input id="roomInput" autocomplete="off" inputmode="text" placeholder="Room number">
-          <button type="submit">Add Room</button>
-        </form>
+        <div id="roomsSummary" class="setup-summary" hidden></div>
+        <div id="roomsSetup" class="setup-body">
+          <form id="roomCountForm" class="inline-form">
+            <label>
+              Number of rooms
+              <input id="roomCountInput" min="1" max="40" inputmode="numeric" type="number" placeholder="Example: 4">
+            </label>
+            <button type="submit">Set</button>
+          </form>
+          <form id="roomForm" class="entry-form">
+            <div id="roomInputs" class="room-inputs"></div>
+            <button id="saveRoomsBtn" class="primary-action" type="submit" hidden>Save Rooms</button>
+          </form>
+        </div>
         <div id="roomList" class="room-list" aria-live="polite"></div>
       </section>
 
