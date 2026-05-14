@@ -138,12 +138,23 @@ h2 {
 }
 
 .privacy-banner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
   padding: 14px;
   line-height: 1.45;
 }
 
 .privacy-banner strong {
   color: var(--accent-dark);
+}
+
+.alert-status {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
 .shift-panel,
@@ -437,6 +448,10 @@ h2 {
   }
 
   .inline-form {
+    grid-template-columns: 1fr;
+  }
+
+  .privacy-banner {
     grid-template-columns: 1fr;
   }
 }

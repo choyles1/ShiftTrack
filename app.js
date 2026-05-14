@@ -22,6 +22,8 @@ let state = loadState();
 let warningTimer = null;
 
 const els = {
+  enableAlertsBtn: document.querySelector("#enableAlertsBtn"),
+  alertStatus: document.querySelector("#alertStatus"),
   shiftStart: document.querySelector("#shiftStart"),
   shiftEnd: document.querySelector("#shiftEnd"),
   shiftStatus: document.querySelector("#shiftStatus"),
@@ -73,12 +75,14 @@ function init() {
   els.shiftEnd.value = state.shiftEnd;
   els.entryTime.value = toInputDateTime(new Date());
   bindEvents();
+  renderAlertStatus();
   render();
   checkEndOfShift();
   setInterval(checkEndOfShift, 15000);
 }
 
 function bindEvents() {
+  els.enableAlertsBtn.addEventListener("click", requestAlertPermission);
   els.shiftStart.addEventListener("change", () => updateShiftTime("shiftStart", els.shiftStart.value));
   els.shiftEnd.addEventListener("change", () => updateShiftTime("shiftEnd", els.shiftEnd.value));
   els.saveShiftBtn.addEventListener("click", () => {
@@ -379,6 +383,7 @@ function startAutoEraseWarning() {
   els.snoozeBtn.textContent = `Snooze ${state.deletion.snoozeMinutes} min`;
   els.autoEraseMessage.textContent = "This shift has ended. Data will be erased automatically unless snoozed.";
   els.autoEraseCountdown.textContent = String(secondsLeft);
+  sendDeletionNotification();
   els.autoEraseDialog.showModal();
 
   clearInterval(warningTimer);
@@ -390,6 +395,53 @@ function startAutoEraseWarning() {
       els.autoEraseDialog.close("erase");
     }
   }, 1000);
+}
+
+async function requestAlertPermission() {
+  if (!("Notification" in window)) {
+    renderAlertStatus("This browser does not support outside alerts.");
+    return;
+  }
+
+  const result = await Notification.requestPermission();
+  renderAlertStatus(result === "granted" ? "" : "Outside alerts were not enabled.");
+}
+
+function renderAlertStatus(message = "") {
+  if (!("Notification" in window)) {
+    els.enableAlertsBtn.disabled = true;
+    els.alertStatus.textContent = message || "Outside alerts are not supported in this browser.";
+    return;
+  }
+
+  if (Notification.permission === "granted") {
+    els.enableAlertsBtn.textContent = "Alerts Enabled";
+    els.enableAlertsBtn.disabled = true;
+    els.alertStatus.textContent = message || "A phone alert will appear when data is 1 minute from deletion.";
+  } else if (Notification.permission === "denied") {
+    els.enableAlertsBtn.disabled = true;
+    els.alertStatus.textContent = message || "Alerts are blocked for this browser.";
+  } else {
+    els.enableAlertsBtn.textContent = "Enable Alerts";
+    els.enableAlertsBtn.disabled = false;
+    els.alertStatus.textContent = message || "Alerts are off.";
+  }
+}
+
+function sendDeletionNotification() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+  const notification = new Notification("Shift Tracker deletion warning", {
+    body: "Shift data will be automatically deleted in 1 minute. Open Shift Tracker to snooze or erase now.",
+    icon: "./ShiftTrack.png",
+    requireInteraction: true,
+    tag: "shift-tracker-delete-warning"
+  });
+
+  notification.onclick = () => {
+    window.focus();
+    notification.close();
+  };
 }
 
 function snoozeDeletion() {
