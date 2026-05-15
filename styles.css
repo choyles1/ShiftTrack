@@ -67,6 +67,17 @@ textarea {
   padding: 10px 12px;
 }
 
+input.vital-alert {
+  border-color: var(--warn);
+  background: var(--warn);
+  color: white;
+  font-weight: 800;
+}
+
+input.vital-alert::placeholder {
+  color: rgba(255, 255, 255, 0.72);
+}
+
 textarea {
   resize: vertical;
   line-height: 1.45;
@@ -188,10 +199,32 @@ h2 {
 }
 
 .time-grid,
-.vitals-grid,
 .manual-time-grid {
   display: grid;
   gap: 12px;
+}
+
+.vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vital-field {
+  display: grid;
+  gap: 6px;
+}
+
+.vital-field label {
+  justify-items: center;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.vital-field input {
+  text-align: center;
 }
 
 .segmented-control {
@@ -385,6 +418,11 @@ h2 {
   padding: 5px 8px;
 }
 
+.vital-chip.vital-alert {
+  background: var(--warn);
+  color: white;
+}
+
 .note-text {
   white-space: pre-wrap;
   line-height: 1.45;
@@ -464,7 +502,7 @@ h2 {
   }
 
   .vitals-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

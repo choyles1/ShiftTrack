@@ -122,35 +122,35 @@
               <option value="">Add a room first</option>
             </select>
           </label>
+          <label>
+            Time
+            <input id="entryTime" type="datetime-local" required>
+          </label>
           <div class="vitals-grid">
-            <label>
-              Time
-              <input id="entryTime" type="datetime-local" required>
-            </label>
-            <label>
-              BP
+            <div class="vital-field">
               <input id="bp" autocomplete="off" placeholder="120/80">
-            </label>
-            <label>
-              HR
+              <label for="bp">BP</label>
+            </div>
+            <div class="vital-field">
               <input id="hr" inputmode="numeric" placeholder="72">
-            </label>
-            <label>
-              RR
-              <input id="rr" inputmode="numeric" placeholder="16">
-            </label>
-            <label>
-              SpO2
-              <input id="spo2" inputmode="numeric" placeholder="98%">
-            </label>
-            <label>
-              Temp
+              <label for="hr">HR</label>
+            </div>
+            <div class="vital-field">
+              <input id="spo2" inputmode="numeric" placeholder="98">
+              <label for="spo2">O2 %</label>
+            </div>
+            <div class="vital-field">
               <input id="temp" inputmode="decimal" placeholder="98.6 F">
-            </label>
-            <label>
-              Pain
+              <label for="temp">Temp</label>
+            </div>
+            <div class="vital-field">
+              <input id="rr" inputmode="numeric" placeholder="16">
+              <label for="rr">Resp</label>
+            </div>
+            <div class="vital-field">
               <input id="pain" inputmode="numeric" placeholder="0-10">
-            </label>
+              <label for="pain">Pain</label>
+            </div>
           </div>
           <label>
             Clinical note

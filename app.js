@@ -171,6 +171,10 @@ function bindEvents() {
     persistAndRender();
   });
 
+  [els.bp, els.hr, els.rr, els.spo2, els.temp].forEach(input => {
+    input.addEventListener("input", updateVitalFieldAlerts);
+  });
+
   els.entryForm.addEventListener("submit", event => {
     event.preventDefault();
     const entry = {
@@ -181,7 +185,7 @@ function bindEvents() {
         bp: els.bp.value.trim(),
         hr: els.hr.value.trim(),
         rr: els.rr.value.trim(),
-        spo2: els.spo2.value.trim(),
+        spo2: normalizeO2Value(els.spo2.value.trim()),
         temp: els.temp.value.trim(),
         pain: els.pain.value.trim()
       },
@@ -193,6 +197,7 @@ function bindEvents() {
 
     state.entries.push(entry);
     clearEntryForm();
+    updateVitalFieldAlerts();
     persistAndRender();
   });
 
@@ -316,6 +321,20 @@ function clearEntryForm() {
   els.pain.value = "";
   els.note.value = "";
   els.entryTime.value = toInputDateTime(new Date());
+}
+
+function updateVitalFieldAlerts() {
+  const fields = {
+    bp: els.bp,
+    hr: els.hr,
+    rr: els.rr,
+    spo2: els.spo2,
+    temp: els.temp
+  };
+
+  Object.entries(fields).forEach(([key, input]) => {
+    input.classList.toggle("vital-alert", isVitalAlert(key, input.value));
+  });
 }
 
 function render() {
@@ -451,15 +470,20 @@ function createEntryCard(entry) {
   const vitalLabels = {
     bp: "BP",
     hr: "HR",
-    rr: "RR",
-    spo2: "SpO2",
+    spo2: "O2",
     temp: "Temp",
+    rr: "Resp",
     pain: "Pain"
   };
 
-  const vitals = Object.entries(entry.vitals)
+  const vitalOrder = ["bp", "hr", "spo2", "temp", "rr", "pain"];
+  const vitals = vitalOrder
+    .map(key => [key, entry.vitals[key]])
     .filter(([, value]) => value)
-    .map(([key, value]) => `<span class="vital-chip">${vitalLabels[key]} ${escapeHtml(value)}</span>`)
+    .map(([key, value]) => {
+      const alertClass = isVitalAlert(key, value) ? " vital-alert" : "";
+      return `<span class="vital-chip${alertClass}">${vitalLabels[key]}: ${escapeHtml(formatVitalValue(key, value))}</span>`;
+    })
     .join("");
 
   card.innerHTML = `
@@ -629,6 +653,45 @@ function formatDateTime(value) {
     hour: "numeric",
     minute: "2-digit"
   }).format(new Date(value));
+}
+
+function isVitalAlert(key, value) {
+  const text = String(value || "").trim();
+  if (!text) return false;
+
+  if (key === "bp") {
+    const match = text.match(/(\d{2,3})\s*\/\s*(\d{2,3})/);
+    if (!match) return false;
+    const systolic = Number.parseInt(match[1], 10);
+    const diastolic = Number.parseInt(match[2], 10);
+    return systolic > 179 || diastolic > 120 || systolic < 90 || diastolic < 60;
+  }
+
+  const numericValue = parseVitalNumber(text);
+  if (numericValue === null) return false;
+
+  if (key === "hr") return numericValue > 100 || numericValue < 60;
+  if (key === "spo2") return numericValue < 85;
+  if (key === "temp") return numericValue > 100.4 || numericValue < 95;
+  if (key === "rr") return numericValue > 24 || numericValue < 12;
+
+  return false;
+}
+
+function parseVitalNumber(value) {
+  const match = String(value).match(/-?\d+(\.\d+)?/);
+  return match ? Number.parseFloat(match[0]) : null;
+}
+
+function normalizeO2Value(value) {
+  const numericValue = parseVitalNumber(value);
+  if (numericValue === null) return value;
+  return `${numericValue}%`;
+}
+
+function formatVitalValue(key, value) {
+  if (key === "spo2") return normalizeO2Value(value);
+  return value;
 }
 
 function escapeHtml(value) {
